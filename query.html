@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预约状态查询</title>
+    <style>
+        body { max-width: 600px; margin: 0 auto; padding: 20px; font-family: "微软雅黑", sans-serif; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, button { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
+        button { background: #2c3e50; color: white; border: none; cursor: pointer; }
+        .order-item { border: 1px solid #eee; padding: 15px; border-radius: 6px; margin: 10px 0; }
+        .status-pending { color: #f39c12; }
+        .status-pass { color: #27ae60; }
+        .status-reject { color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <h2 style="text-align: center;">🔍 预约状态查询</h2>
+    <div class="form-group">
+        <label>请输入你的手机号查询</label>
+        <input type="tel" id="queryPhone" placeholder="请输入预约时填写的手机号">
+    </div>
+    <button onclick="queryOrders()">查询</button>
+    <div id="result"></div>
+    <button style="margin-top: 15px; background: #7f8c8d;" onclick="location.href='index.html'">返回预约页面</button>
+
+    <script>
+        function getOrders() {
+            return JSON.parse(localStorage.getItem('orders') || '[]');
+        }
+
+        function queryOrders() {
+            const phone = document.getElementById('queryPhone').value.trim();
+            if (!phone) {
+                alert('请输入手机号！');
+                return;
+            }
+
+            const orders = getOrders().filter(o => o.phone === phone);
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '';
+
+            if (orders.length === 0) {
+                resultDiv.innerHTML = '<p style="text-align:center; color:#666;">未找到相关预约记录</p>';
+                return;
+            }
+
+            orders.forEach(order => {
+                let statusClass = '';
+                if (order.status === '待审核') statusClass = 'status-pending';
+                if (order.status === '已通过') statusClass = 'status-pass';
+                if (order.status === '已驳回') statusClass = 'status-reject';
+
+                const item = document.createElement('div');
+                item.className = 'order-item';
+                item.innerHTML = `
+                    <p><strong>教室：</strong>${order.classroom}</p>
+                    <p><strong>日期：</strong>${order.date}</p>
+                    <p><strong>时段：</strong>${order.time}</p>
+                    <p><strong>姓名：</strong>${order.name}</p>
+                    <p class="${statusClass}"><strong>状态：</strong>${order.status}</p>
+                `;
+                resultDiv.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
