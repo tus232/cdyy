@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教室预约系统</title>
+    <style>
+        body { max-width: 600px; margin: 0 auto; padding: 20px; font-family: "微软雅黑", sans-serif; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        select, input, button { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
+        select option:disabled {
+            background: #f0f0f0;
+            color: #999;
+            cursor: not-allowed;
+        }
+        button { background: #2c3e50; color: white; border: none; cursor: pointer; }
+        button:hover { background: #34495e; }
+        .success { color: green; text-align: center; margin-top: 20px; display: none; }
+        .btn-link { background: #3498db; margin-top: 10px; }
+        .tip { color: #666; font-size: 14px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <h2 style="text-align: center;">📚 教室预约系统</h2>
+
+    <div class="form-group">
+        <label>选择教室</label>
+        <select id="classroom">
+            <option value="经管楼110">经管楼110</option>
+            <option value="经管楼307" selected>经管楼307</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>预约日期</label>
+        <input type="date" id="date" required>
+    </div>
+
+    <div class="form-group">
+        <label>预约时间段</label>
+        <select id="time">
+            <option value="07:00-09:00">07:00-09:00</option>
+            <option value="09:00-11:00">09:00-11:00</option>
+            <option value="11:00-13:00">11:00-13:00</option>
+            <option value="13:00-15:00">13:00-15:00</option>
+            <option value="15:00-17:00">15:00-17:00</option>
+            <option value="17:00-19:00">17:00-19:00</option>
+            <option value="19:00-21:00">19:00-21:00</option>
+        </select>
+        <div class="tip">⚠️ 灰色时段已被预约，不可选择</div>
+    </div>
+
+    <div class="form-group">
+        <label>申请人姓名</label>
+        <input type="text" id="name" placeholder="请输入姓名" required>
+    </div>
+
+    <div class="form-group">
+        <label>申请人学号</label>
+        <input type="text" id="stuId" placeholder="请输入学号" required>
+    </div>
+
+    <div class="form-group">
+        <label>联系手机号</label>
+        <input type="tel" id="phone" placeholder="请输入手机号" required>
+    </div>
+
+    <button onclick="submitOrder()">提交预约申请</button>
+    <button class="btn-link" onclick="location.href='query.html'">查询我的预约</button>
+
+    <div class="success" id="success">✅ 预约提交成功！等待管理员审核</div>
+
+    <script>
+        function getOrders() {
+            return JSON.parse(localStorage.getItem('orders') || '[]');
+        }
+        function saveOrder(order) {
+            let orders = getOrders();
+            orders.push(order);
+            localStorage.setItem('orders', JSON.stringify(orders));
+        }
+
+        function checkConflict(classroom, date, time) {
+            const orders = getOrders();
+            return orders.some(o => 
+                o.classroom === classroom && 
+                o.date === date && 
+                o.time === time && 
+                o.status !== '已驳回'
+            );
+        }
+
+        function updateTimeOptions() {
+            const classroom = document.getElementById('classroom').value;
+            const date = document.getElementById('date').value;
+            const timeSelect = document.getElementById('time');
+            const options = timeSelect.options;
+
+            for (let i = 0; i < options.length; i++) {
+                const timeVal = options[i].value;
+                options[i].disabled = checkConflict(classroom, date, timeVal);
+            }
+        }
+
+        function submitOrder() {
+            const classroom = document.getElementById('classroom').value;
+            const date = document.getElementById('date').value;
+            const time = document.getElementById('time').value;
+            const name = document.getElementById('name').value;
+            const stuId = document.getElementById('stuId').value;
+            const phone = document.getElementById('phone').value;
+
+            if (!date || !name || !stuId || !phone) {
+                alert('请填写完整信息！');
+                return;
+            }
+
+            if (checkConflict(classroom, date, time)) {
+                alert('❌ 该教室该时段已被预约，请选择其他时间！');
+                updateTimeOptions();
+                return;
+            }
+
+            const newOrder = {
+                id: Date.now(),
+                classroom,
+                date,
+                time,
+                name,
+                stuId,
+                phone,
+                status: '待审核'
+            };
+
+            saveOrder(newOrder);
+            document.getElementById('success').style.display = 'block';
+            
+            document.getElementById('name').value = '';
+            document.getElementById('stuId').value = '';
+            document.getElementById('phone').value = '';
+            updateTimeOptions();
+        }
+
+        window.onload = function() {
+            document.getElementById('date').addEventListener('change', updateTimeOptions);
+            document.getElementById('classroom').addEventListener('change', updateTimeOptions);
+            updateTimeOptions();
+        };
+    </script>
+</body>
+</html>
